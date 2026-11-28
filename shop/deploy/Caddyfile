@@ -1,0 +1,5 @@
+# HTTPS сертификатыг (Let's Encrypt) Caddy автоматаар авч шинэчилнэ
+{$DOMAIN} {
+	encode zstd gzip
+	reverse_proxy app:3000
+}

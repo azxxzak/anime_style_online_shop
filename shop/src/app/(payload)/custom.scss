@@ -1,0 +1,356 @@
+// Taobao импорт хуудас (admin)
+.tb-import {
+  max-width: 960px;
+  padding-bottom: 64px;
+
+  h1 {
+    margin: 24px 0 12px;
+  }
+}
+.tb-steps {
+  padding-left: 20px;
+  line-height: 1.7;
+}
+.tb-bookmarklet {
+  display: inline-block;
+  padding: 10px 18px;
+  font-weight: 700;
+  color: var(--theme-elevation-0);
+  background: var(--theme-elevation-1000);
+  border-radius: 999px;
+  text-decoration: none;
+  cursor: grab;
+}
+.tb-code textarea {
+  width: 100%;
+  margin-top: 8px;
+  font-family: monospace;
+  font-size: 11px;
+}
+.tb-note {
+  color: var(--theme-elevation-600);
+}
+.tb-form {
+  display: grid;
+  gap: 16px;
+  margin-top: 24px;
+}
+.tb-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 14px;
+}
+.tb-wide {
+  grid-column: 1 / -1;
+}
+.tb-field {
+  display: grid;
+  gap: 4px;
+
+  > span {
+    font-weight: 600;
+    font-size: 13px;
+  }
+  input,
+  select,
+  textarea {
+    width: 100%;
+    padding: 8px 10px;
+    font: inherit;
+    color: var(--theme-text);
+    background: var(--theme-input-bg, var(--theme-elevation-0));
+    border: 1px solid var(--theme-elevation-250);
+    border-radius: 4px;
+  }
+  small {
+    color: var(--theme-elevation-600);
+  }
+}
+.tb-thumbs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+
+  img {
+    width: 88px;
+    height: 88px;
+    object-fit: cover;
+    border-radius: 4px;
+    border: 1px solid var(--theme-elevation-150);
+    background: var(--theme-elevation-50);
+  }
+}
+.tb-thumb {
+  position: relative;
+
+  button {
+    position: absolute;
+    top: -6px;
+    right: -6px;
+    width: 22px;
+    height: 22px;
+    font-size: 14px;
+    line-height: 1;
+    color: var(--theme-elevation-0);
+    background: var(--theme-elevation-1000);
+    border: 0;
+    border-radius: 50%;
+    cursor: pointer;
+  }
+}
+.tb-field > label {
+  display: grid;
+  gap: 4px;
+}
+.tb-size-preview {
+  overflow-x: auto;
+  margin-top: 6px;
+
+  table {
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+  th,
+  td {
+    padding: 4px 10px;
+    border: 1px solid var(--theme-elevation-150);
+    text-align: center;
+    white-space: nowrap;
+  }
+  th {
+    background: var(--theme-elevation-50);
+  }
+}
+.tb-price {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px;
+  padding: 12px 14px;
+  background: var(--theme-elevation-50);
+  border-radius: 4px;
+
+  strong {
+    font-size: 20px;
+  }
+  small {
+    color: var(--theme-elevation-600);
+  }
+}
+.tb-submit {
+  justify-self: start;
+  padding: 10px 20px;
+  font: inherit;
+  font-weight: 700;
+  color: var(--theme-elevation-0);
+  background: var(--theme-elevation-1000);
+  border: 0;
+  border-radius: 4px;
+  cursor: pointer;
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+}
+.tb-opt-group {
+  display: grid;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--theme-elevation-150);
+  border-radius: 4px;
+}
+.tb-opt-head {
+  display: flex;
+  gap: 8px;
+
+  input {
+    font-weight: 700;
+  }
+}
+.tb-opt-values {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.tb-opt-value {
+  position: relative;
+  display: grid;
+  gap: 2px;
+  width: 210px;
+
+  input {
+    padding-right: 28px !important;
+  }
+  small {
+    padding-left: 2px;
+    font-size: 11px;
+    color: var(--theme-elevation-500);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  button {
+    position: absolute;
+    top: 6px;
+    right: 4px;
+  }
+  &.short {
+    width: 96px;
+  }
+  &.with-image {
+    padding-left: 38px;
+  }
+  .tb-opt-img {
+    position: absolute;
+    top: 3px;
+    left: 0;
+    width: 32px;
+    height: 32px;
+    object-fit: cover;
+    border-radius: 4px;
+    border: 1px solid var(--theme-elevation-150);
+  }
+  &.untranslated input {
+    border-color: var(--theme-warning-500, #d48a00) !important;
+    background: var(--theme-warning-50, #fff8e6) !important;
+  }
+}
+.tb-opt-head button,
+.tb-opt-value button {
+  width: 24px;
+  height: 24px;
+  color: var(--theme-elevation-600);
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+.tb-add {
+  justify-self: start;
+  align-self: start;
+  padding: 6px 12px;
+  font: inherit;
+  font-size: 13px;
+  color: var(--theme-text);
+  background: var(--theme-elevation-50);
+  border: 1px dashed var(--theme-elevation-300);
+  border-radius: 4px;
+  cursor: pointer;
+}
+.tb-update {
+  display: grid;
+  gap: 10px;
+  padding: 16px;
+  border: 1px solid var(--theme-elevation-250);
+  border-radius: 4px;
+
+  legend {
+    padding: 0 6px;
+    font-weight: 700;
+  }
+  p {
+    margin: 0;
+  }
+}
+.tb-parts {
+  display: grid;
+  gap: 6px;
+}
+.tb-part {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+
+  small {
+    color: var(--theme-warning-500, #b26b00);
+  }
+}
+.tb-ok {
+  padding: 10px 14px;
+  background: var(--theme-success-100, #e6f6ea);
+  border-radius: 4px;
+}
+.tb-error {
+  color: var(--theme-error-500, #c62828);
+}
+
+// Захиалга → Taobao холбоос
+.tb-order {
+  margin-bottom: 24px;
+  padding: 14px 16px;
+  border: 1px solid var(--theme-elevation-150);
+  border-radius: 4px;
+
+  ul {
+    margin: 10px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 16px;
+    padding: 10px 0;
+    border-top: 1px solid var(--theme-elevation-100);
+  }
+}
+.tb-order-head {
+  display: grid;
+  gap: 2px;
+
+  small {
+    color: var(--theme-elevation-600);
+  }
+}
+.tb-order-info {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.tb-order-title {
+  font-weight: 600;
+}
+.tb-order-qty {
+  color: var(--theme-elevation-600);
+  font-weight: 400;
+}
+.tb-order-sku {
+  font-size: 13px;
+
+  b {
+    font-weight: 600;
+  }
+  small {
+    color: var(--theme-elevation-500);
+  }
+}
+.tb-order-open {
+  flex-shrink: 0;
+  padding: 7px 14px;
+  font-weight: 700;
+  color: var(--theme-elevation-0);
+  background: var(--theme-elevation-1000);
+  border-radius: 4px;
+  text-decoration: none;
+
+  &:hover,
+  &:focus-visible {
+    opacity: 0.85;
+  }
+}
+.tb-order-missing {
+  font-size: 13px;
+  color: var(--theme-elevation-500);
+}
+.tb-order-cell {
+  display: grid;
+  gap: 4px;
+  min-width: 170px;
+
+  a {
+    white-space: nowrap;
+  }
+}

@@ -1,0 +1,12 @@
+node_modules
+.next
+.env
+.env.*
+!.env.example
+*.db
+*.db-*
+media
+test-results
+playwright-report
+tsconfig.tsbuildinfo
+.DS_Store
