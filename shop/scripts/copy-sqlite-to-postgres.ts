@@ -1,16 +1,18 @@
 /**
  * Локал SQLite (shop.db)-ийн өгөгдлийг production Postgres руу хуулна. ID, холбоосууд яг хэвээрээ үлдэнэ.
- * Зургийн файлуудыг (media/) S3/R2 bucket руу хуулж болно.
+ * Зургийн файлуудыг (media/) Vercel Blob эсвэл S3/R2 bucket руу хуулж болно.
  *
  * Эхлээд Postgres дээр migration ажиллуулсан байх ёстой (pnpm migrate), хүснэгтүүд хоосон байна.
  *
  *   TARGET_DATABASE_URL=postgres://... pnpm copy-to-postgres            # бараа, ангилал, зураг, тохиргоо, ажилтан
  *   TARGET_DATABASE_URL=postgres://... pnpm copy-to-postgres --with-orders   # + захиалга, хэрэглэгчид
  *   S3_BUCKET=... S3_ENDPOINT=... S3_ACCESS_KEY_ID=... S3_SECRET_ACCESS_KEY=... pnpm copy-to-postgres --media-only
+ *   BLOB_READ_WRITE_TOKEN=... pnpm copy-to-postgres --media-only            # Vercel Blob
  *
  * Нэвтрэлтийн session, admin-ий тохиргоо (preferences), түгжээ зэргийг хуулахгүй.
  */
 import { PutObjectCommand, S3Client } from '@aws-sdk/client-s3'
+import { put } from '@vercel/blob'
 import { readFile } from 'node:fs/promises'
 import path from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
@@ -138,10 +140,46 @@ async function copyTables() {
   }
 }
 
+type MediaRow = { filename: string; mime_type: string | null }
+
+function mediaRows(): MediaRow[] {
+  const src = new DatabaseSync(sqlitePath, { readOnly: true })
+  const rows = src.prepare('select filename, mime_type from media where filename is not null').all() as MediaRow[]
+  src.close()
+  return rows
+}
+
+// Файл бүрийг уншиж upload хийнэ. Түлхүүр нь файлын нэр (Payload-ийн хадгалалтын plugin-ууд ингэж хайдаг)
+async function uploadAll(where: string, upload: (key: string, body: Buffer, type?: string) => Promise<unknown>) {
+  const files = mediaRows()
+  let ok = 0
+  for (const f of files) {
+    const key = path.basename(f.filename)
+    let body: Buffer
+    try {
+      body = await readFile(path.join(mediaDir, key))
+    } catch {
+      console.warn(`  алга: ${path.join(mediaDir, key)}`)
+      continue
+    }
+    await upload(key, body, f.mime_type ?? undefined)
+    ok++
+  }
+  console.log(`Зураг: ${ok}/${files.length} файл ${where} руу хуулагдлаа.`)
+}
+
 async function copyMedia() {
+  const blobToken = process.env.BLOB_READ_WRITE_TOKEN
+  if (blobToken) {
+    // Payload-ийн vercelBlobStorage-ийн анхдагч тохиргоотой ижил: public, санамсаргүй дагавар нэмэхгүй
+    await uploadAll('Vercel Blob', (key, body, contentType) =>
+      put(key, body, { access: 'public', addRandomSuffix: false, allowOverwrite: true, contentType, token: blobToken }),
+    )
+    return
+  }
   const bucket = process.env.S3_BUCKET
   if (!bucket) {
-    console.log('S3_BUCKET тохируулаагүй тул зургийг хуулсангүй.')
+    console.log('BLOB_READ_WRITE_TOKEN, S3_BUCKET аль нь ч алга тул зургийг хуулсангүй.')
     return
   }
   const s3 = new S3Client({
@@ -155,33 +193,9 @@ async function copyMedia() {
       secretAccessKey: process.env.S3_SECRET_ACCESS_KEY || '',
     },
   })
-  const src = new DatabaseSync(sqlitePath, { readOnly: true })
-  const files = src.prepare('select filename, mime_type from media where filename is not null').all() as {
-    filename: string
-    mime_type: string | null
-  }[]
-  src.close()
-  let ok = 0
-  for (const f of files) {
-    const file = path.join(mediaDir, path.basename(f.filename))
-    let body: Buffer
-    try {
-      body = await readFile(file)
-    } catch {
-      console.warn(`  алга: ${file}`)
-      continue
-    }
-    await s3.send(
-      new PutObjectCommand({
-        Bucket: bucket,
-        Key: path.basename(f.filename),
-        Body: body,
-        ContentType: f.mime_type ?? undefined,
-      }),
-    )
-    ok++
-  }
-  console.log(`Зураг: ${ok}/${files.length} файл bucket руу хуулагдлаа.`)
+  await uploadAll('bucket', (key, body, contentType) =>
+    s3.send(new PutObjectCommand({ Bucket: bucket, Key: key, Body: body, ContentType: contentType })),
+  )
 }
 
 async function main() {

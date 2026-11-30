@@ -1,0 +1,16 @@
+# Vercel CLI-ээр deploy хийхэд локал өгөгдөл, нууц тохиргоо upload хийгдэхгүй
+.env
+.env.*
+!.env.example
+test.env
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+/media
+/backups
+/deploy
+/.next
+/node_modules
+/test-results
+/playwright-report

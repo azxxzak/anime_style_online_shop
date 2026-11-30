@@ -1,4 +1,4 @@
-import type { CollectionConfig } from 'payload'
+import { APIError, type CollectionConfig } from 'payload'
 
 import { adminOnly } from '../access'
 
@@ -10,6 +10,18 @@ export const Users: CollectionConfig = {
     useAsTitle: 'email',
   },
   auth: true,
+  hooks: {
+    // Имэйл илгээх тохиргоо байхгүй тул "нууц үг мартсан" API-г хаана.
+    // Нууц үг мартвал: scripts/reset-admin-password.sh
+    beforeOperation: [
+      ({ args, operation }) => {
+        if (operation === 'forgotPassword') {
+          throw new APIError('Нууц үг сэргээх боломжгүй. Дэлгүүрийн эзэнд хандана уу.', 403)
+        }
+        return args
+      },
+    ],
+  },
   // Хэрэглэгч (customer) токеноороо ажилтны жагсаалт харах, шинэ ажилтан үүсгэхгүй
   access: adminOnly,
   fields: [

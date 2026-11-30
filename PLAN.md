@@ -60,17 +60,19 @@
    [ ] Production: заавал proxy-ийн ард (nginx/Vercel), TRUST_PROXY_HOPS-ийг proxy-ийн тоогоор тохируулах.
        Proxy-гүйгээр шууд ил гаргавал хэрэглэгч X-Forwarded-For-оор IP-ээ хуурч хурд хязгаарлалтыг тойрно.
    [ ] (Бага эрсдэл) Хэрэглэгч /api/payload-preferences-д өөрийн тохиргоо бичиж чадна (Payload-ийн анхдагч). Хүсвэл middleware-ээр хаах
-7. [ ] Production. Алхам алхмаар заавар: [DEPLOY.md](DEPLOY.md)
-   Сонголт: үнэгүй Oracle Cloud Always Free VM (Docker: app + Postgres + Caddy HTTPS). Vercel + Neon + R2 замд ч код бэлэн.
+7. [x] Production. Заавар: [DEPLOY.md](DEPLOY.md)
+   Одоо Vercel (Hobby, арилжааны бус) + Neon (Singapore) + Vercel Blob. Oracle VM (Docker) замд ч код бэлэн.
+   [x] Vercel project anime-shop, Neon, Blob store anime-shop-images; бараа, зураг, тохиргоо, ажилтныг хуулсан
+   [ ] Хоосон, холбогдоогүй Blob store "anime-shop-media"-г Vercel Dashboard > Storage-оос устгах
+   [ ] Худалдаа эхэлбэл Vercel Pro руу шилжих (Hobby нь арилжааны бус хэрэглээнд)
    [x] DATABASE_URL postgres:// бол Postgres (migration: src/migrations; сервер асахад өөрөө ажиллуулна), үгүй бол локал SQLite
-   [x] S3_BUCKET бөглөсөн бол зураг R2/S3-д, үгүй бол диск (Docker-т media volume)
+   [x] Зураг: BLOB_READ_WRITE_TOKEN байвал Vercel Blob, S3_BUCKET байвал R2/S3, үгүй бол диск (Docker-т media volume)
    [x] shop/Dockerfile (standalone), shop/deploy/: docker-compose.yml, Caddyfile, deploy.sh, copy-data.sh, backup.sh, pull-backups.sh
    [x] `pnpm copy-to-postgres`: локал SQLite-ийн бараа, зураг, тохиргоог ID-тай нь хуулна
    [x] Локал Docker дээр бүхэлд нь туршсан: HTTPS, хуудас, зураг, бүртгэл (Caddy-ээр), хуурамч X-Forwarded-For-оор хязгаарлалт тойрохгүй, backup + сэргээх
    [x] Footer-ийн тохиргоо /cart зэрэгт build-ийн үеийнхээрээ царцдаг байсныг засав (frontend layout dynamic)
    [x] Git repo (main), .env / shop.db / media/ / backups/ repo-д орохгүй
-   [ ] Oracle бүртгэл, сервер үүсгэх, домэйн (эсвэл sslip.io), DEPLOY.md A-ийн дагуу байршуулах
-   [ ] Backup cron + долоо хоногт нэг pull-backups
+   [ ] (Oracle замаар явбал) сервер үүсгэх, DEPLOY.md A-ийн дагуу байршуулах, backup cron
    [ ] Template-ийн үлдэгдэл: src/app/my-route (жишээ хуудас), shop/docker-compose.yml (mongo dev) — хэрэггүй, устгаж болно
 
 ## Нээлттэй асуудал

@@ -28,8 +28,21 @@ const nextConfig: NextConfig = {
   turbopack: {
     root: path.resolve(dirname),
   },
+  async redirects() {
+    return [
+      // Имэйл илгээх тохиргоо байхгүй тул ажилтны "нууц үг мартсан" хуудсыг хаана.
+      // Нууц үг мартвал: scripts/reset-admin-password.sh
+      { source: '/admin/forgot', destination: '/admin/login', permanent: false },
+      { source: '/admin/reset/:token*', destination: '/admin/login', permanent: false },
+    ]
+  },
   async headers() {
     return [
+      {
+        // Admin хэсгийг хайлтын системд (Google г.м.) гаргахгүй. /admin-ийг өөрийг нь ч хамарна
+        source: '/admin/:path*',
+        headers: [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }],
+      },
       {
         // Захиалгын хуудасны URL-д нууц токен байгаа тул referrer-ээр гадагш гаргахгүй
         source: '/orders/:path*',

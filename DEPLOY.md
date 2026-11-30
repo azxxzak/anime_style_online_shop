@@ -1,9 +1,9 @@
 # Production deploy
 
-Код бэлэн, гэхдээ хараахан deploy хийгээгүй. Хоёр замын аль алинд нь ажиллана:
+Одоо **B зам (Vercel + Neon + Vercel Blob)**-аар байршсан: https://anime-shop-tan.vercel.app (Vercel project `anime-shop`). Код хоёр замын аль алинд нь ажиллана:
 
-- **A. Үнэгүй: Oracle Cloud Always Free VM** (Docker + Postgres + Caddy). Энэ баримтын гол зам.
-- **B. Vercel + Neon + Cloudflare R2.** Арилжааны хэрэглээнд Vercel Pro $20/сар. Доод хэсэгт заавар бий.
+- **A. Oracle Cloud Always Free VM** (Docker + Postgres + Caddy). Өөрийн сервер хэрэгтэй бол.
+- **B. Vercel + Neon + Vercel Blob.** Одоо ашиглаж байгаа зам. Hobby багц арилжааны бус хэрэглээнд үнэгүй; худалдаа эхэлбэл Vercel Pro ($20/сар).
 
 Next.js (дэлгүүр) болон Payload CMS (admin, API) нэг app тул нэг газар байршуулна. Локал дээр `shop.db` (SQLite) хэвээр ажиллана.
 
@@ -150,41 +150,44 @@ DATABASE_URL=postgres://postgres:x@localhost:55432/postgres pnpm migrate && DATA
 
 ---
 
-## B. Vercel + Neon + Cloudflare R2
+## B. Vercel + Neon + Vercel Blob (одоогийн)
 
-Vercel-ийн үнэгүй Hobby багцыг арилжааны хэрэглээнд ашиглахыг зөвшөөрдөггүй. Худалдаа эхлэхэд Pro ($20/сар) хэрэгтэй. Neon болон R2 эхний шатанд үнэгүй.
+Vercel-ийн үнэгүй Hobby багцыг арилжааны хэрэглээнд ашиглахыг зөвшөөрдөггүй. Худалдаа эхлэхэд Pro ($20/сар) хэрэгтэй. Neon, Blob эхний шатанд үнэгүй.
 
-1. **GitHub:** repo-г private GitHub repo руу push хийнэ.
-2. **Neon:** project үүсгэнэ (бүс: AWS Singapore). Хоёр URL хэрэгтэй:
-   - **Pooled** (`-pooler`): Vercel-д
-   - **Direct:** migration болон хуулахад
-3. **R2:**
-   - Bucket үүсгэнэ (public access хэрэггүй).
-   - Зөвхөн энэ bucket-д Object Read & Write token үүсгэнэ.
-   - CORS тохируулна (admin-аас зураг шууд bucket руу upload хийдэг):
+Одоогийн тохиргоо (`shop/` хавтас `vercel link`-ээр `anime-shop` project-той холбогдсон):
+
+| Юу | Хаана |
+|---|---|
+| App | Vercel, бүс `sin1` (`shop/vercel.json`) |
+| Өгөгдлийн сан | Neon (Vercel Marketplace, Singapore). `DATABASE_URL`, `DATABASE_URL_UNPOOLED`-ийг Vercel өөрөө тавьсан |
+| Зураг | Vercel Blob store `anime-shop-images` (sin1). `BLOB_READ_WRITE_TOKEN`-ийг Vercel өөрөө тавьсан |
+| Бусад env | `PAYLOAD_SECRET` (sensitive), `TRUST_PROXY_HOPS=1` |
+
+### Дахин deploy хийх (`shop/`-оос)
+
+```bash
+vercel deploy --prod
+```
+
+Шинэ migration-ыг app асахдаа өөрөө ажиллуулна (`prodMigrations`). `.vercelignore` нь `shop.db`, `media/`, `.env`-ийг upload хийхээс сэргийлнэ.
+
+### Анх тохируулсан алхмууд (дахин хийх шаардлагагүй)
+
+1. `vercel project add anime-shop`, `vercel link --project anime-shop`
+2. `vercel integration add neon` → Dashboard: Singapore, Free, prefix хоосон, Sensitive унтраалттай
+3. `vercel blob store add anime-shop-images --region sin1` → project-той холбох
+4. `PAYLOAD_SECRET`, `TRUST_PROXY_HOPS`-ийг `vercel env add`-аар
+5. Production env-ийг түр файлд татаж (`vercel env pull ФАЙЛ --environment production`), дараа нь:
+   - `DATABASE_URL=$DATABASE_URL_UNPOOLED pnpm migrate`
+   - `TARGET_DATABASE_URL=$DATABASE_URL_UNPOOLED BLOB_READ_WRITE_TOKEN=... pnpm copy-to-postgres`
+   - Түр файлыг устгана
+
+### R2 ашиглах бол
+
+`BLOB_READ_WRITE_TOKEN`-ийг устгаж `S3_BUCKET`, `S3_ENDPOINT` (`https://<ACCOUNT_ID>.r2.cloudflarestorage.com`), `S3_REGION=auto`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`-ийг тавина. Bucket-ийн CORS (admin-аас шууд upload хийдэг):
 
 ```json
 [{ "AllowedOrigins": ["https://ТАНЫ-ДОМЭЙН"], "AllowedMethods": ["PUT"], "AllowedHeaders": ["content-type", "content-length", "if-none-match"], "MaxAgeSeconds": 3600 }]
 ```
-
-4. **Өгөгдөл хуулах** (локалаас, `shop/`):
-
-```bash
-DATABASE_URL='<Neon direct>' pnpm migrate
-```
-
-```bash
-TARGET_DATABASE_URL='<Neon direct>' S3_BUCKET=... S3_ENDPOINT=https://<ACCOUNT_ID>.r2.cloudflarestorage.com S3_ACCESS_KEY_ID=... S3_SECRET_ACCESS_KEY=... pnpm copy-to-postgres
-```
-
-5. **Vercel:**
-   - Root Directory: `shop`
-   - Build Command: `pnpm build:deploy`
-   - Function Region: `sin1`
-   - Environment Variables:
-     - `DATABASE_URL` (pooled)
-     - `PAYLOAD_SECRET` (`openssl rand -hex 32`)
-     - `TRUST_PROXY_HOPS=1`
-     - `S3_BUCKET`, `S3_ENDPOINT`, `S3_REGION=auto`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`
 
 **Serverless-ийн хязгаар:** хурд хязгаарлалт, хаягийн cache, Nominatim-ийн 1 хүсэлт/сек хязгаар нь санах ойд хадгалагддаг тул instance бүрт тусдаа тоологдоно. Захиалга олширвол Redis (Upstash) руу шилжүүлнэ. A замд (нэг сервер) энэ асуудал байхгүй.

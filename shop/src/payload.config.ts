@@ -1,6 +1,7 @@
 import { postgresAdapter } from '@payloadcms/db-postgres'
 import { sqliteAdapter } from '@payloadcms/db-sqlite'
 import { s3Storage } from '@payloadcms/storage-s3'
+import { vercelBlobStorage } from '@payloadcms/storage-vercel-blob'
 import { lexicalEditor } from '@payloadcms/richtext-lexical'
 import path from 'path'
 import { buildConfig } from 'payload'
@@ -24,7 +25,9 @@ const dirname = path.dirname(filename)
 const databaseUrl = process.env.DATABASE_URL || ''
 const usePostgres = /^postgres(ql)?:\/\//.test(databaseUrl)
 
-// Зургийг S3-тэй нийцтэй хадгалалтад (Cloudflare R2 гэх мэт) хадгалах эсэх. Хоосон бол локал media/ хавтас
+// Зургийн хадгалалт: Vercel Blob (Vercel дээр BLOB_READ_WRITE_TOKEN-ийг өөрөө тавина),
+// эсвэл S3-тэй нийцтэй bucket (Cloudflare R2 гэх мэт). Аль аль нь хоосон бол локал media/ хавтас
+const blobToken = process.env.BLOB_READ_WRITE_TOKEN || ''
 const s3Bucket = process.env.S3_BUCKET || ''
 
 export default buildConfig({
@@ -63,26 +66,35 @@ export default buildConfig({
       }),
   sharp,
   plugins: [
-    s3Storage({
-      enabled: !!s3Bucket,
-      // Локал SQLite болон production-ий schema ижил байхын тулд prefix талбарыг үргэлж нэмнэ
-      alwaysInsertFields: true,
-      collections: { media: true },
-      bucket: s3Bucket,
-      // Vercel 4.5MB-аас том файлыг серверээр дамжуулж чадахгүй тул admin-аас шууд bucket руу upload хийнэ
-      clientUploads: true,
-      config: {
-        endpoint: process.env.S3_ENDPOINT || undefined,
-        region: process.env.S3_REGION || 'auto',
-        credentials: {
-          accessKeyId: process.env.S3_ACCESS_KEY_ID || '',
-          secretAccessKey: process.env.S3_SECRET_ACCESS_KEY || '',
-        },
-        forcePathStyle: true,
-        // R2 гэх мэт S3-тэй нийцтэй үйлчилгээнд AWS SDK-ийн шинэ checksum header-ууд асуудал үүсгэдэг
-        requestChecksumCalculation: 'WHEN_REQUIRED',
-        responseChecksumValidation: 'WHEN_REQUIRED',
-      },
-    }),
+    // Нэг л хадгалалтын plugin ашиглана. Хоёулаа prefix талбарыг үргэлж нэмдэг тул schema ижил
+    blobToken
+      ? vercelBlobStorage({
+          alwaysInsertFields: true,
+          collections: { media: true },
+          token: blobToken,
+          // Vercel 4.5MB-аас том файлыг серверээр дамжуулж чадахгүй тул admin-аас шууд Blob руу upload хийнэ
+          clientUploads: true,
+        })
+      : s3Storage({
+          enabled: !!s3Bucket,
+          // Локал SQLite болон production-ий schema ижил байхын тулд prefix талбарыг үргэлж нэмнэ
+          alwaysInsertFields: true,
+          collections: { media: true },
+          bucket: s3Bucket,
+          // Vercel 4.5MB-аас том файлыг серверээр дамжуулж чадахгүй тул admin-аас шууд bucket руу upload хийнэ
+          clientUploads: true,
+          config: {
+            endpoint: process.env.S3_ENDPOINT || undefined,
+            region: process.env.S3_REGION || 'auto',
+            credentials: {
+              accessKeyId: process.env.S3_ACCESS_KEY_ID || '',
+              secretAccessKey: process.env.S3_SECRET_ACCESS_KEY || '',
+            },
+            forcePathStyle: true,
+            // R2 гэх мэт S3-тэй нийцтэй үйлчилгээнд AWS SDK-ийн шинэ checksum header-ууд асуудал үүсгэдэг
+            requestChecksumCalculation: 'WHEN_REQUIRED',
+            responseChecksumValidation: 'WHEN_REQUIRED',
+          },
+        }),
   ],
 })

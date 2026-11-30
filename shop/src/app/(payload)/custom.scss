@@ -354,3 +354,9 @@
     white-space: nowrap;
   }
 }
+
+// Ажилтны нэвтрэх хуудсан дээрх "Forgot password?" холбоосыг нуух.
+// Имэйл илгээх тохиргоо байхгүй тул ажиллахгүй. Нууц үг мартвал: scripts/reset-admin-password.sh
+.login__form a[href$='/forgot'] {
+  display: none;
+}
