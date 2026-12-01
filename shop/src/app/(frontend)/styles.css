@@ -764,45 +764,40 @@ sakuga-button::part(button) {
   }
 }
 
-/* Нүүр хуудасны хуудаслалт */
-.pagination {
+/* Нүүр хуудас: доош гүйлгэхэд дараагийн бараа автоматаар ачаалагдана. Товч нь нөөц арга */
+.load-more {
   display: flex;
-  flex-wrap: wrap;
+  flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: 8px;
+  gap: 10px;
   margin-top: 32px;
-}
-.page-link {
-  min-width: 40px;
-  padding: 6px 12px;
-  font-weight: 700;
   text-align: center;
+  color: var(--ink-2);
+}
+.load-more p {
+  margin: 0;
+}
+.load-more-button {
+  padding: 8px 20px;
+  font: inherit;
+  font-weight: 700;
+  color: var(--ink);
   text-decoration: none;
   background: var(--white);
   border: 2px solid var(--ink);
   border-radius: 10px;
+  cursor: pointer;
 }
-.page-link:hover {
+.load-more-button:hover {
   background: #efedff;
 }
-.page-link.current {
-  color: var(--white);
-  background: var(--ink);
+.load-more-button:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
 }
-.page-link.disabled {
-  opacity: 0.35;
-  border-style: dashed;
-}
-.page-gap {
-  padding: 0 2px;
-  color: var(--ink-2);
-}
-.page-total {
-  flex-basis: 100%;
-  text-align: center;
-  font-size: 13px;
-  color: var(--ink-2);
+.load-more-button[aria-disabled='true'] {
+  pointer-events: none;
+  opacity: 0.6;
 }
 
 /* Дэлгэрэнгүй зураг (материал, хэмжилт) */

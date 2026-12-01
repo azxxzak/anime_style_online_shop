@@ -163,10 +163,12 @@ Vercel-ийн үнэгүй Hobby багцыг арилжааны хэрэглэ�
 | Зураг | Vercel Blob store `anime-shop-images` (sin1). `BLOB_READ_WRITE_TOKEN`-ийг Vercel өөрөө тавьсан |
 | Бусад env | `PAYLOAD_SECRET` (sensitive), `TRUST_PROXY_HOPS=1` |
 
-### Дахин deploy хийх (`shop/`-оос)
+### Дахин deploy хийх
+
+Project нь GitHub repo `azxxzak/anime_style_online_shop`-той холбогдсон (Root Directory = `shop`). `main` руу push хийхэд production автоматаар шинэчлэгдэнэ. Бусад branch push хийхэд preview хаяг гарна.
 
 ```bash
-vercel deploy --prod
+git push
 ```
 
 Шинэ migration-ыг app асахдаа өөрөө ажиллуулна (`prodMigrations`). `.vercelignore` нь `shop.db`, `media/`, `.env`-ийг upload хийхээс сэргийлнэ.
@@ -177,6 +179,7 @@ vercel deploy --prod
 2. `vercel integration add neon` → Dashboard: Singapore, Free, prefix хоосон, Sensitive унтраалттай
 3. `vercel blob store add anime-shop-images --region sin1` → project-той холбох
 4. `PAYLOAD_SECRET`, `TRUST_PROXY_HOPS`-ийг `vercel env add`-аар
+5. `vercel git connect https://github.com/azxxzak/anime_style_online_shop`, Dashboard → Settings → Build and Deployment → Root Directory = `shop`
 5. Production env-ийг түр файлд татаж (`vercel env pull ФАЙЛ --environment production`), дараа нь:
    - `DATABASE_URL=$DATABASE_URL_UNPOOLED pnpm migrate`
    - `TARGET_DATABASE_URL=$DATABASE_URL_UNPOOLED BLOB_READ_WRITE_TOKEN=... pnpm copy-to-postgres`

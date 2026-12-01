@@ -1,93 +1,33 @@
 import Link from 'next/link'
-import { getPayload, type Where } from 'payload'
+import { getPayload } from 'payload'
 import React from 'react'
 
+import { InfiniteGrid } from '@/components/InfiniteGrid'
 import { ProductCard } from '@/components/ProductCard'
 import { ShopToolbar } from '@/components/ShopToolbar'
+import {
+  catalogScope,
+  listSort,
+  listWhere,
+  MAX_INITIAL_PAGES,
+  normalizeSearch,
+  PER_PAGE,
+  type CatalogSearch,
+} from '@/lib/catalog'
 import { AUDIENCE_LABEL } from '@/lib/products'
 import config from '@/payload.config'
-import type { Category, Product } from '@/payload-types'
 
 export const dynamic = 'force-dynamic'
 
-type Audience = NonNullable<Product['audience']>
-type Search = {
-  category?: string
-  franchise?: string
-  audience?: string
-  page?: string
-  q?: string
-  sort?: string
-}
-
-const SORT_FIELD: Record<string, string> = {
-  'price-asc': 'priceMnt',
-  'price-desc': '-priceMnt',
-}
-
-/**
- * SQLite-ийн LIKE нь кирилл үсгийн том, жижгийг ялгадаг. Тиймээс бичсэнээр нь, жижгээр,
- * эхний үсгийг томоор гэсэн 3 хувилбараар хайна ("худи", "Худи", "ХУДИ" → бүгд олдоно).
- */
-function searchWhere(q: string): Where {
-  const lower = q.toLowerCase()
-  const variants = [...new Set([q, lower, lower.charAt(0).toUpperCase() + lower.slice(1)])]
-  return {
-    or: variants.flatMap((v): Where[] => [{ title: { like: v } }, { franchise: { like: v } }]),
-  }
-}
-
-const PER_PAGE = 24
-
-/** 1 … 4 5 6 … 12 маягийн хуудасны дугаарууд */
-function pageWindow(current: number, total: number): (number | '…')[] {
-  const pages = new Set([1, total, current - 1, current, current + 1].filter((p) => p >= 1 && p <= total))
-  const sorted = [...pages].sort((a, b) => a - b)
-  const out: (number | '…')[] = []
-  sorted.forEach((p, i) => {
-    if (i > 0 && p - sorted[i - 1] > 1) out.push('…')
-    out.push(p)
-  })
-  return out
-}
-
-const AUDIENCES: Audience[] = ['men', 'women']
-
-const parentId = (c: Category) =>
-  c.parent == null ? null : typeof c.parent === 'object' ? c.parent.id : c.parent
+type Search = CatalogSearch & { page?: string }
 
 export default async function HomePage({ searchParams }: { searchParams: Promise<Search> }) {
   const sp = await searchParams
-  const audience = AUDIENCES.includes(sp.audience as Audience) ? (sp.audience as Audience) : undefined
-  const franchise = sp.franchise || undefined
-  const q = (sp.q ?? '').trim().slice(0, 60) || undefined
-  const sort = sp.sort && SORT_FIELD[sp.sort] ? sp.sort : undefined
+  const s = normalizeSearch(sp)
+  const { franchise, audience, q, sort } = s
   const payload = await getPayload({ config: await config })
 
-  const { docs: categories } = await payload.find({
-    collection: 'categories',
-    limit: 200,
-    depth: 0,
-    sort: 'order',
-  })
-  const roots = categories.filter((c) => parentId(c) === null)
-  const childrenOf = (id: Category['id']) => categories.filter((c) => parentId(c) === id)
-
-  // Идэвхтэй ангилал нь үндсэн эсвэл дэд ангилал байж болно
-  const active = categories.find((c) => c.slug === sp.category)
-  const activeRoot = active
-    ? (roots.find((r) => r.id === (parentId(active) ?? active.id)) ?? null)
-    : null
-  const categoryIds = active
-    ? parentId(active) === null
-      ? [active.id, ...childrenOf(active.id).map((c) => c.id)]
-      : [active.id]
-    : null
-
-  const scope: Where[] = [
-    { status: { equals: 'published' } },
-    ...(categoryIds ? [{ category: { in: categoryIds } }] : []),
-  ]
+  const { roots, childrenOf, active, activeRoot, scope } = await catalogScope(payload, s.category)
 
   // Шүүлтүүрийн chip-үүдийг одоогийн ангилал доторх бараанаас гаргана
   const { docs: scoped } = await payload.find({
@@ -100,36 +40,29 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
   const franchises = [...new Set(scoped.map((p) => p.franchise).filter(Boolean))].sort() as string[]
   const showAudience = scoped.some((p) => p.audience === 'men' || p.audience === 'women')
 
-  const requestedPage = Math.max(1, Number.parseInt(sp.page ?? '1', 10) || 1)
+  // Доош гүйлгэж ачаалсан хуудсууд URL-д ?page=N болж бичигддэг. Буцаж ирэхэд эхний N хуудсыг нэг дор харуулна
+  const shownPages = Math.min(Math.max(1, Number.parseInt(sp.page ?? '1', 10) || 1), MAX_INITIAL_PAGES)
   const {
     docs: products,
     totalDocs,
-    totalPages,
-    page: currentPage = 1,
+    hasNextPage,
   } = await payload.find({
     collection: 'products',
-    where: {
-      and: [
-        ...scope,
-        ...(franchise ? [{ franchise: { equals: franchise } }] : []),
-        ...(audience ? [{ audience: { in: [audience, 'unisex'] } }] : []),
-        ...(q ? [searchWhere(q)] : []),
-      ],
-    },
+    where: listWhere(scope, s),
     depth: 1,
-    limit: PER_PAGE,
-    page: requestedPage,
-    sort: sort ? [SORT_FIELD[sort], '-createdAt'] : '-createdAt',
+    limit: PER_PAGE * shownPages,
+    page: 1,
+    sort: listSort(s),
     select: { source: false },
   })
 
-  // Шүүлтүүр өөрчлөгдөхөд хуудас 1 рүү буцна (page-ийг зориуд дамжуулаагүй бол)
+  // Шүүлтүүр өөрчлөгдөхөд жагсаалт эхнээсээ эхэлнэ (page-ийг зориуд дамжуулаагүй бол)
   const href = (next: Search) => {
     const merged = { category: sp.category, franchise, audience, q, sort, ...next }
     const qs = new URLSearchParams()
     for (const [k, v] of Object.entries(merged)) if (v) qs.set(k, v)
-    const s = qs.toString()
-    return s ? `/?${s}` : '/'
+    const str = qs.toString()
+    return str ? `/?${str}` : '/'
   }
   const filtered = Boolean(sp.category || franchise || audience || q)
   // Идэвхтэй шүүлтүүрийг × товчтой chip болгож харуулна (утсан дээр шүүлтүүр нуугдсан үед ч харагдана)
@@ -138,11 +71,12 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
     ...(audience ? [{ key: 'audience', label: AUDIENCE_LABEL[audience], clear: href({ audience: undefined }) }] : []),
     ...(franchise ? [{ key: 'franchise', label: franchise, clear: href({ franchise: undefined }) }] : []),
   ]
+  const listSearch: CatalogSearch = { category: s.category, franchise, audience, q, sort }
 
   return (
     <>
-      {/* Hero зөвхөн нүүрний эхний хуудсанд. Шүүлтүүр сонгосон хүнд бараа шууд харагдана */}
-      {!filtered && currentPage === 1 && (
+      {/* Hero зөвхөн шүүлтүүргүй нүүрэнд. Шүүлтүүр сонгосон хүнд бараа шууд харагдана */}
+      {!filtered && (
       <section className="hero" aria-labelledby="hero-title">
         <div className="hero-panel">
           <h1 id="hero-title">Дуртай баатраа гэртээ авчир</h1>
@@ -196,7 +130,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
       </nav>
 
       <ShopToolbar
-        key={JSON.stringify(sp)}
+        key={JSON.stringify(listSearch)}
         category={sp.category}
         q={q}
         sort={sort}
@@ -247,50 +181,17 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
           )}
         </p>
       ) : (
-        <ul className="grid">
+        <InfiniteGrid
+          key={JSON.stringify(listSearch)}
+          search={listSearch}
+          startPage={shownPages}
+          hasMore={hasNextPage}
+          nextHref={href({ page: String(shownPages + 1) })}
+        >
           {products.map((p) => (
             <ProductCard key={p.id} product={p} />
           ))}
-        </ul>
-      )}
-
-      {totalPages > 1 && (
-        <nav className="pagination" aria-label="Хуудас">
-          {currentPage > 1 ? (
-            <Link
-              className="page-link"
-              href={href({ page: currentPage - 1 === 1 ? undefined : String(currentPage - 1) })}
-              rel="prev"
-            >
-              ‹ Өмнөх
-            </Link>
-          ) : (
-            <span className="page-link disabled">‹ Өмнөх</span>
-          )}
-          {pageWindow(currentPage, totalPages).map((p, i) =>
-            p === '…' ? (
-              <span key={`gap-${i}`} className="page-gap">
-                …
-              </span>
-            ) : (
-              <Link
-                key={p}
-                className={p === currentPage ? 'page-link current' : 'page-link'}
-                href={href({ page: p === 1 ? undefined : String(p) })}
-                aria-current={p === currentPage ? 'page' : undefined}
-              >
-                {p}
-              </Link>
-            ),
-          )}
-          {currentPage < totalPages ? (
-            <Link className="page-link" href={href({ page: String(currentPage + 1) })} rel="next">
-              Дараах ›
-            </Link>
-          ) : (
-            <span className="page-link disabled">Дараах ›</span>
-          )}
-        </nav>
+        </InfiniteGrid>
       )}
     </>
   )
