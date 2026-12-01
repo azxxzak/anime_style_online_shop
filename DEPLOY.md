@@ -171,6 +171,15 @@ Project нь GitHub repo `azxxzak/anime_style_online_shop`-той холбогд
 git push
 ```
 
+Vercel push бүрийн сүүлийн commit-ийн имэйлийг GitHub бүртгэлтэй тулгадаг. Таарахгүй бол deploy "Blocked" болно. Тиймээс энэ repo-д GitHub-ийн noreply имэйл тохируулсан (`git config user.email` → `…+azxxzak@users.noreply.github.com`).
+
+Push хийлгүй гараар deploy хийх бол Root Directory = `shop` тул **repo-ийн үндсэн хавтаснаас** ажиллуулна (`shop/` дотроос биш):
+
+```bash
+vercel link --project anime-shop   # анх нэг удаа, үндсэн хавтсанд
+vercel deploy --prod
+```
+
 Шинэ migration-ыг app асахдаа өөрөө ажиллуулна (`prodMigrations`). `.vercelignore` нь `shop.db`, `media/`, `.env`-ийг upload хийхээс сэргийлнэ.
 
 ### Анх тохируулсан алхмууд (дахин хийх шаардлагагүй)
